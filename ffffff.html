@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한화 메이플 레이드 : Hanwha Tech Translator</title>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: 'Pretendard', sans-serif;
+      background: #111827;
+      color: #fff;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 52%, #3b82f6 100%);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      padding: 20px;
+    }
+    .hidden { display: none !important; }
+
+    .maple-window {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      color: #1e293b;
+      border: 4px solid #f37321;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 2px 0 #fff;
+      padding: 26px;
+      max-width: 1080px;
+      width: 100%;
+    }
+    .win-header {
+      background: linear-gradient(90deg, #f37321, #fb923c);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .job-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 960px) { .job-grid { grid-template-columns: repeat(2, 1fr); max-height: 55vh; overflow-y: auto; } }
+
+    .job-card {
+      background: #fff;
+      border: 3px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .job-card:hover { transform: translateY(-4px); border-color: #fb923c; }
+    .job-card.selected {
+      border-color: #f37321;
+      background: #fff7ed;
+      box-shadow: 0 8px 20px rgba(243, 115, 33, 0.25);
+    }
+    .job-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .job-corp { font-size: 17px; font-weight: 900; color: #0f172a; }
+    .job-class { font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 8px; }
+    .job-skills {
+      text-align: left;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      padding: 8px;
+      border-radius: 10px;
+      line-height: 1.45;
+      color: #334155;
+    }
+
+    .lobby-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-top: 2px dashed #cbd5e1;
+      padding-top: 16px;
+    }
+    .mp-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .mp-box input {
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 5px 10px;
+      width: 135px;
+      font-size: 12px;
+    }
+    .btn-maple {
+      background: linear-gradient(180deg, #ff8a3d 0%, #f37321 100%);
+      border: 2px solid #c2410c;
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+      padding: 12px 32px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #9a3412;
+      transition: 0.1s;
+    }
+    .btn-maple:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a3412; }
+    .btn-small {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .boss-bar-wrap {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(680px, 92vw);
+      background: rgba(15, 23, 42, 0.88);
+      border: 3px solid #ef4444;
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    .boss-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 5px;
+      color: #fca5a5;
+    }
+    .boss-hp-outer {
+      width: 100%;
+      height: 16px;
+      background: #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #000;
+    }
+    .boss-hp-inner {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #991b1b, #ef4444, #f97316);
+      transition: width 0.12s;
+    }
+    .boss-notice {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde047;
+      margin-top: 5px;
+    }
+
+    .bottom-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 3px solid #64748b;
+      border-radius: 16px;
+      padding: 10px 18px;
+      pointer-events: auto;
+    }
+    .status-box { width: 190px; }
+    .lv-tag { font-size: 12px; font-weight: 900; color: #facc15; margin-bottom: 4px; }
+    .bar-row { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; margin-bottom: 4px; }
+    .mini-bar { flex: 1; height: 11px; background: #1e293b; border-radius: 6px; overflow: hidden; border: 1px solid #000; }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f87171); width: 100%; }
+    .mp-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); width: 100%; }
+
+    .quick-slots { display: flex; gap: 8px; }
+    .slot {
+      width: 64px;
+      height: 64px;
+      background: #1e293b;
+      border: 2px solid #94a3b8;
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-align: center;
+      padding: 4px;
+    }
+    .slot-key {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #facc15;
+    }
+    .slot-icon { font-size: 20px; margin-bottom: 2px; }
+    .slot-name { font-size: 10px; font-weight: 700; color: #e2e8f0; line-height: 1.1; }
+    .slot-cd {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: #fb923c;
+    }
+
+    .key-help {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      border-left: 1px solid #475569;
+      padding-left: 12px;
+    }
+
+    .tab-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .r-tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      color: #334155;
+    }
+    .r-tab.active { background: #f37321; color: #fff; border-color: #c2410c; }
+    .report-box {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #1e293b;
+      white-space: pre-line;
+      margin-bottom: 16px;
+      min-height: 170px;
+    }
+  </style>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 1. 직업 선택 로비 -->
+  <div id="lobby" class="overlay">
+    <div class="maple-window">
+      <div class="win-header">
+        <span>🍁 HANWHA MAPLE RAID [HARD MODE] : 기술 가치 번역 원정대</span>
+        <span style="font-size:13px;">보스 HP 55,000 • 고난도 레이드</span>
+      </div>
+
+      <div class="job-grid" id="job-grid"></div>
+
+      <div class="lobby-footer">
+        <div class="mp-box">
+          <span>내 채널 코드: <b id="my-id" style="color:#ea580c;">연결중...</b></span>
+          <button class="btn-small" onclick="copyCode()">복사</button>
+          <input type="text" id="friend-id" placeholder="친구 코드 입력" />
+          <button class="btn-small" onclick="connectFriend()">파티 합류</button>
+        </div>
+        <button class="btn-maple" onclick="startGame()">원정대 출발! ▶</button>
+      </div>
+      <div id="party-status" style="margin-top:8px; font-size:12px; color:#475569; text-align:right;">
+        * AI 파티원은 보조 역할만 수행합니다. 직접 점프·스킬 콤보로 보스를 공략하세요!
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 인게임 HUD -->
+  <div id="hud" class="hidden">
+    <div class="boss-bar-wrap">
+      <div class="boss-info">
+        <span>💀 [HARD] 카오스 자쿰-리바이어던 (복합 위기 거신)</span>
+        <span id="boss-hp-txt">55,000 / 55,000</span>
+      </div>
+      <div class="boss-hp-outer"><div class="boss-hp-inner" id="boss-hp-bar"></div></div>
+      <div class="boss-notice" id="boss-notice">보스의 바닥 충격파와 3방향 화염구를 점프로 피하며 집중 공격하세요!</div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="status-box">
+        <div class="lv-tag" id="hud-job-title">Lv.260 한화오션 히어로</div>
+        <div class="bar-row">
+          <span style="color:#f87171;">HP</span>
+          <div class="mini-bar"><div class="hp-fill" id="player-hp-bar"></div></div>
+          <span id="player-hp-txt">1000</span>
+        </div>
+        <div class="bar-row">
+          <span style="color:#38bdf8;">SYN</span>
+          <div class="mini-bar"><div class="mp-fill" id="synergy-bar" style="width:20%"></div></div>
+          <span id="synergy-txt">x1.0</span>
+        </div>
+      </div>
+
+      <div class="quick-slots">
+        <div class="slot" onclick="useAttack()">
+          <span class="slot-key">Ctrl</span>
+          <span class="slot-icon">⚔️</span>
+          <span class="slot-name">기본 공격</span>
+        </div>
+        <div class="slot" onclick="useSkill('Q')">
+          <span class="slot-key">Q</span>
+          <span class="slot-icon" id="q-icon">🔥</span>
+          <span class="slot-name" id="q-slot-name">주력 스킬</span>
+          <div class="slot-cd hidden" id="q-cd">0</div>
+        </div>
+        <div class="slot" onclick="useSkill('E')">
+          <span class="slot-key">E</span>
+          <span class="slot-icon" id="e-icon">⚡</span>
+          <span class="slot-name" id="e-slot-name">궁극기</span>
+          <div class="slot-cd hidden" id="e-cd">0</div>
+        </div>
+      </div>
+
+      <div class="key-help">
+        <b>◀ ▶</b> 이동 / <b>Alt (Space)</b> 점프 (더블점프 가능)<br>
+        <b>Ctrl (Z)</b> 기본공격 / <b>Q, E</b> 계열사 필살기
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 클리어 후 리포트 -->
+  <div id="result" class="overlay hidden">
+    <div class="maple-window" style="max-width:740px;">
+      <div class="win-header">
+        <span id="result-title">🎉 하드 보스 토벌 성공! 한화 기술 가치 번역 리포트</span>
+        <span id="result-badge">CLEAR!</span>
+      </div>
+      <p style="font-size:13px; color:#475569; margin-bottom:12px;">
+        방금 5개 계열사 캐릭터가 협동해 보스를 물리친 과정을 <b>대상별 눈높이</b>에 맞춰 쉽게 번역했습니다.
+      </p>
+      <div class="tab-row">
+        <button class="r-tab active" onclick="showReport('job', this)">취업 준비생 눈높이</button>
+        <button class="r-tab" onclick="showReport('public', this)">일반 대중 · 고객 눈높이</button>
+        <button class="r-tab" onclick="showReport('newbie', this)">신규입사자 온보딩</button>
+      </div>
+      <div class="report-box" id="report-content"></div>
+      <div style="text-align:right;">
+        <button class="btn-maple" style="font-size:14px; padding:10px 24px;" onclick="location.reload()">다시 도전하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const JOBS = [
+      {
+        id: 'ocean',
+        corp: '한화오션',
+        jobName: '오션 히어로 (전사)',
+        color: '#0284c7',
+        hairColor: '#0f172a',
+        hp: 1600,
+        q: { name: 'AIP 무적방패', icon: '🛡️', cd: 8, desc: '5초 무적 + 앵커 강타' },
+        e: { name: '무인수상정 돌격', icon: '🚢', cd: 12, desc: '거대 함정 소환 광역 타격' }
+      },
+      {
+        id: 'aero',
+        corp: '한화에어로스페이스',
+        jobName: '스카이 보우마스터 (궁수)',
+        color: '#ea580c',
+        hairColor: '#7c2d12',
+        hp: 1050,
+        q: { name: 'K9 화살폭풍', icon: '🏹', cd: 6, desc: '전방 고속 연사 7연발' },
+        e: { name: '누리호 궤도폭격', icon: '🚀', cd: 13, desc: '하늘에서 거대 로켓 낙하' }
+      },
+      {
+        id: 'system',
+        corp: '한화시스템',
+        jobName: '사이버 메카닉 (해적)',
+        color: '#7c3aed',
+        hairColor: '#312e81',
+        hp: 1150,
+        q: { name: 'AESA 약점스캔', icon: '📡', cd: 8, desc: '보스 받는 피해 +50%' },
+        e: { name: '안티드론 요격', icon: '🛸', cd: 11, desc: '보스 투사체 전부 파괴' }
+      },
+      {
+        id: 'insure',
+        corp: '한화손해보험',
+        jobName: '라이프 비숍 (마법사)',
+        color: '#db2777',
+        hairColor: '#fce7f3',
+        hp: 1200,
+        q: { name: '홀리 리커버리', icon: '💖', cd: 7, desc: '파티 전체 HP 450 회복' },
+        e: { name: '케어 쉘 배리어', icon: '🔮', cd: 14, desc: '파티 전체 5초 무적 보호막' }
+      },
+      {
+        id: 'asset',
+        corp: '한화자산운용',
+        jobName: '그로스 배틀메이지',
+        color: '#059669',
+        hairColor: '#064e3b',
+        hp: 1200,
+        q: { name: '복리 데미지오라', icon: '📈', cd: 7, desc: '파티 데미지 스킨 +30%' },
+        e: { name: '리밸런싱 타임', icon: '⏳', cd: 15, desc: '모든 스킬 쿨타임 초기화' }
+      }
+    ];
+
+    let selectedJob = JOBS[0];
+    let started = false;
+    let ended = false;
+
+    const jobGrid = document.getElementById('job-grid');
+    JOBS.forEach((job, i) => {
+      const card = document.createElement('div');
+      card.className = 'job-card' + (i === 0 ? ' selected' : '');
+      card.innerHTML = `
+        <div>
+          <span class="job-badge" style="background:${job.color}">${job.jobName}</span>
+          <div class="job-corp">${job.corp}</div>
+          <div class="job-class">Lv.260 특수선·테크 원정대</div>
+        </div>
+        <div class="job-skills">
+          <div><b>[Q] ${job.q.icon} ${job.q.name}</b><br>${job.q.desc}</div>
+          <div style="margin-top:5px;"><b>[E] ${job.e.icon} ${job.e.name}</b><br>${job.e.desc}</div>
+        </div>
+      `;
+      card.onclick = () => {
+        document.querySelectorAll('.job-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedJob = job;
+      };
+      jobGrid.appendChild(card);
+    });
+
+    // PeerJS 5인 멀티플레이
+    let peer = null;
+    let conns = [];
+    try {
+      peer = new Peer();
+      peer.on('open', id => document.getElementById('my-id').textContent = id);
+      peer.on('connection', conn => {
+        bindConn(conn);
+        document.getElementById('party-status').textContent = `파티원 접속 완료! (현재 ${conns.length + 1}명 파티)`;
+      });
+    } catch (e) {}
+
+    window.copyCode = () => {
+      navigator.clipboard.writeText(document.getElementById('my-id').textContent);
+      alert('채널 코드가 복사되었습니다!');
+    };
+    window.connectFriend = () => {
+      const id = document.getElementById('friend-id').value.trim();
+      if (!id || !peer) return;
+      const conn = peer.connect(id);
+      bindConn(conn);
+      document.getElementById('party-status').textContent = '친구 파티에 합류했습니다!';
+    };
+    function bindConn(conn) {
+      conns.push(conn);
+      conn.on('data', d => {
+        if (d.type === 'hitBoss') dealBossDamage(d.dmg, d.x, d.y, d.color, true);
+      });
+    }
+
+    const GRAVITY = 1650;
+    function getPlatforms() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const groundY = h - 95;
+      return [
+        { x: 0, y: groundY, w: w, h: 95, isGround: true },
+        { x: w * 0.08, y: groundY - 135, w: w * 0.26, h: 18 },
+        { x: w * 0.38, y: groundY - 155, w: w * 0.24, h: 18 },
+        { x: w * 0.16, y: groundY - 275, w: w * 0.28, h: 18 }
+      ];
+    }
+
+    const actors = [];
+    const bullets = [];
+    const damageSkins = [];
+    const effects = [];
+
+    // 보스 스펙 대폭 상향 (체력 55,000)
+    const boss = {
+      x: 0, y: 0,
+      w: 220, h: 270,
+      hp: 55000, maxHp: 55000,
+      vulnTimer: 0,
+      patternTimer: 2.2,
+      shockwaveX: -1,
+      hitFlash: 0
+    };
+
+    let synergyMult = 1.0;
+    let partyShieldTimer = 0;
+    const cds = { Q: 0, E: 0 };
+
+    window.startGame = () => {
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+
+      document.getElementById('hud-job-title').textContent = `Lv.260 ${selectedJob.corp}`;
+      document.getElementById('q-icon').textContent = selectedJob.q.icon;
+      document.getElementById('q-slot-name').textContent = selectedJob.q.name;
+      document.getElementById('e-icon').textContent = selectedJob.e.icon;
+      document.getElementById('e-slot-name').textContent = selectedJob.e.name;
+
+      const groundY = canvas.height - 95;
+      boss.x = canvas.width - 260;
+      boss.y = groundY - boss.h;
+
+      JOBS.forEach((job, idx) => {
+        actors.push({
+          job,
+          x: 110 + idx * 65,
+          y: groundY - 60,
+          vx: 0, vy: 0,
+          w: 44, h: 58,
+          facing: 1,
+          grounded: false,
+          jumps: 0,
+          hp: job.hp,
+          maxHp: job.hp,
+          isPlayer: job.id === selectedJob.id,
+          swingTimer: 0,
+          invuln: 0,
+          // AI 초기 공격 딜레이를 길게 설정
+          aiTimer: 2.5 + idx * 0.9,
+          walkFrame: 0
+        });
+      });
+
+      started = true;
+    };
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (!started || ended) return;
+
+      const me = actors.find(a => a.isPlayer);
+      if (!me || me.hp <= 0) return;
+
+      if (e.code === 'Space' || e.code === 'AltLeft' || e.code === 'AltRight') {
+        if (me.jumps < 2) {
+          me.vy = -660;
+          me.grounded = false;
+          me.jumps++;
+          spawnEffect(me.x + 22, me.y + 55, 'ring', '#fff');
+        }
+      }
+      if (e.code === 'ControlLeft' || e.code === 'KeyZ') useAttack();
+      if (e.code === 'KeyQ') useSkill('Q');
+      if (e.code === 'KeyE') useSkill('E');
+    });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    window.useAttack = () => {
+      const me = actors.find(a => a.isPlayer);
+      if (!me || me.hp <= 0 || me.swingTimer > 0) return;
+      performBasicAttack(me);
+    };
+
+    function performBasicAttack(actor) {
+      actor.swingTimer = actor.isPlayer ? 0.24 : 0.6;
+      // AI는 플레이어 데미지의 30%만 입히도록 하향 조정
+      const aiFactor = actor.isPlayer ? 1.0 : 0.3;
+      const isMelee = actor.job.id === 'ocean';
+
+      if (isMelee) {
+        spawnEffect(actor.x + (actor.facing > 0 ? 55 : -35), actor.y + 25, 'slash', actor.job.color);
+        if (Math.abs((actor.x + 40) - (boss.x + boss.w / 2)) < 200) {
+          dealBossDamage(Math.round(380 * synergyMult * aiFactor), boss.x + 70, boss.y + 90, actor.job.color);
+        }
+      } else {
+        bullets.push({
+          x: actor.x + 22,
+          y: actor.y + 28,
+          vx: actor.facing * 780,
+          vy: 0,
+          dmg: Math.round(290 * synergyMult * aiFactor),
+          color: actor.job.color,
+          fromBoss: false
+        });
+      }
+    }
+
+    window.useSkill = (key) => {
+      const me = actors.find(a => a.isPlayer);
+      if (!me || me.hp <= 0 || cds[key] > 0) return;
+      cds[key] = key === 'Q' ? me.job.q.cd : me.job.e.cd;
+      castJobSkill(me, key);
+    };
+
+    function castJobSkill(actor, key) {
+      const notice = document.getElementById('boss-notice');
+      const id = actor.job.id;
+      const aiFactor = actor.isPlayer ? 1.0 : 0.35;
+
+      if (id === 'ocean') {
+        if (key === 'Q') {
+          actor.invuln = 5;
+          if (actor.isPlayer) notice.textContent = '[한화오션] AIP 무적 방패 발동! 5초간 피해를 입지 않습니다.';
+          spawnEffect(actor.x + 22, actor.y + 30, 'ring', '#0284c7');
+        } else {
+          notice.textContent = '[한화오션] 무인수상정(USV) 편대 돌격!!';
+          for (let i = 0; i < 4; i++) {
+            setTimeout(() => {
+              if (!ended) dealBossDamage(Math.round(580 * synergyMult * aiFactor), boss.x + 50 + i * 30, boss.y + 120, '#0284c7');
+            }, i * 120);
+          }
+        }
+      } else if (id === 'aero') {
+        if (key === 'Q') {
+          if (actor.isPlayer) notice.textContent = '[한화에어로스페이스] K9 화살폭풍 연사!';
+          for (let i = 0; i < 7; i++) {
+            setTimeout(() => {
+              if (!ended) bullets.push({ x: actor.x + 25, y: actor.y + 18 + (i % 3) * 8, vx: 940, vy: 0, dmg: Math.round(270 * synergyMult * aiFactor), color: '#ea580c', fromBoss: false });
+            }, i * 75);
+          }
+        } else {
+          notice.textContent = '[한화에어로스페이스] 누리호 궤도 로켓 폭격!!';
+          spawnEffect(boss.x + 100, boss.y + 130, 'beam', '#f97316');
+          dealBossDamage(Math.round(2100 * synergyMult * aiFactor), boss.x + 100, boss.y + 60, '#f97316');
+        }
+      } else if (id === 'system') {
+        if (key === 'Q') {
+          boss.vulnTimer = 6;
+          notice.textContent = '[한화시스템] AESA 레이다 약점 포착! 6초간 보스 받는 피해 +50%!';
+          spawnEffect(boss.x + 100, boss.y + 130, 'ring', '#8b5cf6');
+        } else {
+          notice.textContent = '[한화시스템] 안티드론 요격망으로 보스 탄막을 제거했습니다!';
+          for (let i = bullets.length - 1; i >= 0; i--) {
+            if (bullets[i].fromBoss) {
+              spawnEffect(bullets[i].x, bullets[i].y, 'ring', '#a855f7');
+              bullets.splice(i, 1);
+            }
+          }
+        }
+      } else if (id === 'insure') {
+        if (key === 'Q') {
+          notice.textContent = '[한화손해보험] 홀리 리커버리! 원정대 체력 회복!';
+          actors.forEach(a => {
+            if (a.hp > 0) {
+              a.hp = Math.min(a.maxHp, a.hp + (actor.isPlayer ? 450 : 200));
+              spawnEffect(a.x + 22, a.y + 20, 'ring', '#ec4899');
+            }
+          });
+        } else {
+          partyShieldTimer = 5;
+          notice.textContent = '[한화손해보험] 케어 쉘 배리어! 5초간 파티 전원 무적 보호막!';
+        }
+      } else if (id === 'asset') {
+        if (key === 'Q') {
+          synergyMult = Math.min(2.5, +(synergyMult + (actor.isPlayer ? 0.3 : 0.15)).toFixed(2));
+          document.getElementById('synergy-txt').textContent = `x${synergyMult.toFixed(1)}`;
+          document.getElementById('synergy-bar').style.width = `${Math.min(100, synergyMult * 40)}%`;
+          notice.textContent = `[한화자산운용] 복리 데미지 오라! 파티 화력 배율 x${synergyMult.toFixed(1)} 상승!`;
+        } else {
+          cds.Q = 0;
+          notice.textContent = '[한화자산운용] 포트폴리오 리밸런싱! 주력 스킬 쿨타임 초기화!';
+        }
+      }
+    }
+
+    function dealBossDamage(rawDmg, x, y, color, fromNet = false) {
+      if (ended || rawDmg <= 0) return;
+      const mult = boss.vulnTimer > 0 ? 1.5 : 1.0;
+      const finalDmg = Math.round(rawDmg * mult * (0.9 + Math.random() * 0.25));
+      boss.hp = Math.max(0, boss.hp - finalDmg);
+      boss.hitFlash = 0.08;
+
+      damageSkins.push({
+        val: finalDmg.toLocaleString(),
+        x: x + (Math.random() - 0.5) * 65,
+        y: y - Math.random() * 35,
+        vy: -75,
+        life: 0.9,
+        isCrit: mult > 1 || finalDmg >= 700,
+        color
+      });
+
+      document.getElementById('boss-hp-txt').textContent = `${boss.hp.toLocaleString()} / ${boss.maxHp.toLocaleString()}`;
+      document.getElementById('boss-hp-bar').style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+
+      if (!fromNet && conns.length > 0) {
+        conns.forEach(c => c.send({ type: 'hitBoss', dmg: rawDmg, x, y, color }));
+      }
+
+      if (boss.hp <= 0) clearRaid(true);
+    }
+
+    function spawnEffect(x, y, type, color) {
+      effects.push({ x, y, type, color, life: 0.45, maxLife: 0.45 });
+    }
+
+    function drawMapleBackground() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      for (let i = 0; i < 6; i++) {
+        const cx = ((i * 310 + Date.now() * 0.015) % (w + 200)) - 100;
+        const cy = 90 + (i % 3) * 55;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+        ctx.arc(cx + 35, cy - 10, 46, 0, Math.PI * 2);
+        ctx.arc(cx + 75, cy, 36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const platforms = getPlatforms();
+      platforms.forEach(p => {
+        if (p.isGround) {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = '#f37321';
+          ctx.fillRect(p.x, p.y, p.w, 12);
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+          ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(p.x + 4, p.y, p.w - 8, 5);
+        }
+      });
+    }
+
+    function drawMapleCharacter(a) {
+      ctx.save();
+      const cx = a.x + a.w / 2;
+      const cy = a.y + a.h / 2;
+
+      if (partyShieldTimer > 0 || a.invuln > 0) {
+        ctx.strokeStyle = partyShieldTimer > 0 ? '#ec4899' : '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 36, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.font = 'bold 11px Pretendard';
+      ctx.textAlign = 'center';
+      const label = a.isPlayer ? `★ ${a.job.corp}` : `${a.job.corp}`;
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(cx - tw / 2, a.y - 24, tw, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = a.isPlayer ? '#facc15' : '#cbd5e1';
+      ctx.fillText(label, cx, a.y - 11);
+
+      ctx.translate(cx, cy);
+      ctx.scale(a.facing, 1);
+
+      const walkBounce = a.grounded && Math.abs(a.vx) > 10 ? Math.sin(a.walkFrame * 14) * 3 : 0;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-10, 14 + walkBounce, 7, 13);
+      ctx.fillRect(3, 14 - walkBounce, 7, 13);
+
+      ctx.fillStyle = a.job.color;
+      ctx.beginPath();
+      ctx.roundRect(-13, 0, 26, 18, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(0, -13, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = a.job.hairColor;
+      ctx.beginPath();
+      ctx.arc(0, -16, 17.5, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(6, -12, 2.6, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(7, -14, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(10, 6);
+      if (a.swingTimer > 0) ctx.rotate(0.9);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, -3, 24, 6);
+      ctx.fillStyle = a.job.color;
+      ctx.fillRect(18, -6, 8, 12);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawBoss() {
+      ctx.save();
+      const isEnraged = boss.hp < boss.maxHp * 0.4;
+      const floatY = Math.sin(Date.now() * (isEnraged ? 0.006 : 0.003)) * 10;
+      const bx = boss.x;
+      const by = boss.y + floatY;
+
+      if (boss.hitFlash > 0) ctx.filter = 'brightness(1.7)';
+
+      ctx.strokeStyle = isEnraged ? '#991b1b' : '#4c1d95';
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const armWave = Math.sin(Date.now() * 0.005 + i) * 26;
+        ctx.beginPath();
+        ctx.moveTo(bx + 40, by + 70 + i * 38);
+        ctx.quadraticCurveTo(bx - 45, by + 40 + i * 38 + armWave, bx - 85, by + 85 + i * 35);
+        ctx.stroke();
+      }
+
+      const grad = ctx.createLinearGradient(bx, by, bx + boss.w, by + boss.h);
+      grad.addColorStop(0, isEnraged ? '#7f1d1d' : '#312e81');
+      grad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boss.w, boss.h, 36);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = boss.vulnTimer > 0 ? '#a855f7' : (isEnraged ? '#ef4444' : '#f59e0b');
+      ctx.stroke();
+
+      ctx.fillStyle = boss.vulnTimer > 0 ? '#e879f9' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(bx + 85, by + 105, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(bx + 80, by + 105, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawMapleBackground();
+
+      if (!started) return;
+
+      const platforms = getPlatforms();
+      const groundY = canvas.height - 95;
+      boss.x = canvas.width - 260;
+      boss.y = groundY - boss.h;
+
+      if (!ended) {
+        ['Q', 'E'].forEach(k => {
+          if (cds[k] > 0) {
+            cds[k] = Math.max(0, cds[k] - dt);
+            const el = document.getElementById(`${k.toLowerCase()}-cd`);
+            if (cds[k] > 0) {
+              el.classList.remove('hidden');
+              el.textContent = Math.ceil(cds[k]);
+            } else {
+              el.classList.add('hidden');
+            }
+          }
+        });
+
+        if (boss.vulnTimer > 0) boss.vulnTimer -= dt;
+        if (boss.hitFlash > 0) boss.hitFlash -= dt;
+        if (partyShieldTimer > 0) partyShieldTimer -= dt;
+
+        // 보스 공격 패턴 (체력 40% 이하 광폭화 시 더욱 빨라짐)
+        const isEnraged = boss.hp < boss.maxHp * 0.4;
+        boss.patternTimer -= dt;
+        if (boss.patternTimer <= 0) {
+          boss.patternTimer = isEnraged ? 1.65 : 2.35;
+          boss.shockwaveX = boss.x;
+          document.getElementById('boss-notice').textContent = isEnraged
+            ? '🔥 [보스 광폭화] 충격파와 3방향 화염구가 쏟아집니다! 발판 위아래로 회피하세요!'
+            : '⚠️ 보스가 바닥 충격파와 3방향 화염구를 발사합니다! 점프로 피하세요!';
+
+          // 1층, 2층, 3층 높이를 모두 견제하는 3발 화염구
+          for (let i = 0; i < 3; i++) {
+            bullets.push({
+              x: boss.x,
+              y: groundY - 45 - i * 115,
+              vx: isEnraged ? -490 : -410,
+              vy: (i - 1) * 35,
+              dmg: isEnraged ? 210 : 165,
+              color: '#ef4444',
+              fromBoss: true
+            });
+          }
+        }
+
+        if (boss.shockwaveX > -50) {
+          boss.shockwaveX -= (isEnraged ? 580 : 480) * dt;
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.arc(boss.shockwaveX, groundY, 28, Math.PI, 0);
+          ctx.fill();
+        }
+
+        // 플레이어 및 AI 동료 이동·행동
+        actors.forEach((a, idx) => {
+          if (a.hp <= 0) return;
+          if (a.swingTimer > 0) a.swingTimer -= dt;
+          if (a.invuln > 0) a.invuln -= dt;
+
+          if (a.isPlayer) {
+            a.vx = 0;
+            if (keys['ArrowLeft']) { a.vx = -320; a.facing = -1; }
+            if (keys['ArrowRight']) { a.vx = 320; a.facing = 1; }
+          } else {
+            // AI 동료는 보스와 거리를 두고 천천히 움직이며 가끔 보조 공격만 수행
+            const desiredX = boss.x - 240 - idx * 65;
+            if (Math.abs(a.x - desiredX) > 40) {
+              a.vx = a.x < desiredX ? 140 : -140;
+              a.facing = a.vx > 0 ? 1 : -1;
+            } else {
+              a.vx = 0;
+              a.facing = 1;
+            }
+            if (boss.shockwaveX > 0 && Math.abs(boss.shockwaveX - a.x) < 110 && a.grounded && Math.random() < 0.5) {
+              a.vy = -640;
+              a.grounded = false;
+            }
+            a.aiTimer -= dt;
+            if (a.aiTimer <= 0) {
+              // AI 행동 주기를 3.8~5.5초로 대폭 느리게 조정
+              a.aiTimer = 3.8 + Math.random() * 1.7;
+              performBasicAttack(a);
+              // AI는 Q 보조 버프만 20% 확률로 사용 (궁극기 E는 사용하지 않음)
+              if (Math.random() < 0.2) castJobSkill(a, 'Q');
+            }
+          }
+
+          const prevY = a.y + a.h;
+          a.vy += GRAVITY * dt;
+          a.x += a.vx * dt;
+          a.y += a.vy * dt;
+          a.x = Math.max(20, Math.min(canvas.width - 80, a.x));
+          if (Math.abs(a.vx) > 10) a.walkFrame += dt;
+
+          a.grounded = false;
+          platforms.forEach(p => {
+            if (a.vy >= 0 && prevY <= p.y + 12 && (a.y + a.h) >= p.y &&
+                (a.x + a.w * 0.7) >= p.x && (a.x + a.w * 0.3) <= (p.x + p.w)) {
+              a.y = p.y - a.h;
+              a.vy = 0;
+              a.grounded = true;
+              a.jumps = 0;
+            }
+          });
+
+          if (boss.shockwaveX > 0 && Math.abs(boss.shockwaveX - (a.x + 22)) < 28 && (a.y + a.h) > groundY - 24) {
+            if (partyShieldTimer <= 0 && a.invuln <= 0) {
+              a.hp = Math.max(0, a.hp - 180);
+              a.invuln = 0.85;
+            }
+          }
+
+          if (a.isPlayer) {
+            document.getElementById('player-hp-txt').textContent = Math.round(a.hp);
+            document.getElementById('player-hp-bar').style.width = `${(a.hp / a.maxHp) * 100}%`;
+            if (a.hp <= 0) {
+              clearRaid(false);
+            }
+          }
+        });
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+
+          if (!b.fromBoss) {
+            if (b.x >= boss.x && b.x <= boss.x + boss.w && b.y >= boss.y && b.y <= boss.y + boss.h) {
+              dealBossDamage(b.dmg, b.x, b.y, b.color);
+              spawnEffect(b.x, b.y, 'ring', b.color);
+              bullets.splice(i, 1);
+              continue;
+            }
+          } else {
+            actors.forEach(a => {
+              if (a.hp > 0 && Math.abs(b.x - (a.x + 22)) < 24 && Math.abs(b.y - (a.y + 30)) < 28) {
+                if (partyShieldTimer <= 0 && a.invuln <= 0) {
+                  a.hp = Math.max(0, a.hp - b.dmg);
+                  a.invuln = 0.65;
+                }
+              }
+            });
+          }
+          if (b.x < -50 || b.x > canvas.width + 50) bullets.splice(i, 1);
+        }
+      }
+
+      drawBoss();
+      actors.forEach(a => { if (a.hp > 0) drawMapleCharacter(a); });
+
+      bullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.fromBoss ? 12 : 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      for (let i = effects.length - 1; i >= 0; i--) {
+        const ef = effects[i];
+        ef.life -= dt;
+        const alpha = Math.max(0, ef.life / ef.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = ef.color;
+        ctx.fillStyle = ef.color;
+        if (ef.type === 'ring') {
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, (1 - alpha) * 75 + 15, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (ef.type === 'beam') {
+          ctx.fillRect(ef.x - 45, 0, 90, canvas.height);
+        } else if (ef.type === 'slash') {
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, 45, -0.8, 0.8);
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (ef.life <= 0) effects.splice(i, 1);
+      }
+
+      for (let i = damageSkins.length - 1; i >= 0; i--) {
+        const d = damageSkins[i];
+        d.life -= dt;
+        d.y += d.vy * dt;
+        d.vy *= 0.94;
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, d.life * 1.5);
+        ctx.font = d.isCrit ? '900 30px Pretendard' : '900 22px Pretendard';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#1e1b4b';
+        ctx.strokeText(d.val, d.x, d.y);
+        ctx.fillStyle = d.isCrit ? '#facc15' : '#fb923c';
+        ctx.fillText(d.val, d.x, d.y);
+        ctx.restore();
+
+        if (d.life <= 0) damageSkins.splice(i, 1);
+      }
+    }
+    requestAnimationFrame(loop);
+
+    const REPORTS = {
+      job: `🎯 [취업 준비생 눈높이 : 5개 계열사 핵심 역량 요약]\n\n• 한화오션 (오션 히어로): 방패 역할처럼 잠수함(AIP)과 무인수상정 기술로 대한민국 해양 안보의 최전선을 방어합니다.\n• 한화시스템 (사이버 메카닉): 레이다와 안티드론 센서로 보이지 않는 위협을 먼저 찾아내고 파티원에게 정확한 좌표를 공유하는 '두뇌' 역할을 합니다.\n• 한화에어로스페이스 (스카이 보우마스터): 누리호 우주발사체와 K9 자주포의 압도적 화력으로 위기를 돌파하는 핵심 딜러입니다.\n• 한화손해보험 & 한화자산운용 (비숍 & 배틀메이지): 위기 상황에서 고객의 삶(보호막·회복)과 자산(복리 시너지)을 지켜주는 든든한 금융 파트너입니다.`,
+      public: `💡 [일반 대중 · 고객 눈높이 : 쉬운 한 줄 가치 번역]\n\n"메이플 원정대가 각자 역할로 보스를 물리치듯, 한화의 기술들도 각자의 자리에서 우리의 평범한 일상을 지킵니다."\n\n• 바다(한화오션)와 하늘(한화시스템 · 한화에어로스페이스)에서 첨단 기술이 위험을 막아주는 동안,\n• 우리의 건강과 미래 자산은 한화손해보험과 한화자산운용이 안전하게 지켜주어 누구나 안심하고 내일을 꿈꿀 수 있게 만듭니다.`,
+      newbie: `🚀 [신규입사자 온보딩 : One Hanwha 시너지 가이드]\n\n원정대 클리어를 축하합니다! 실제 한화그룹의 비즈니스도 방금 플레이한 레이드와 같습니다.\n\n• 한화시스템이 데이터를 포착하고, 한화오션과 한화에어로스페이스가 육·해·공 솔루션을 실행하며, 한화손해보험과 한화자산운용이 고객의 삶과 자산을 케어합니다.\n• 내 직무의 전문성이 다른 계열사의 기술과 연결될 때 만들어지는 시너지를 경험해 보세요!`
+    };
+
+    function clearRaid(isWin) {
+      ended = true;
+      if (isWin) spawnEffect(boss.x + 110, boss.y + 130, 'beam', '#facc15');
+      setTimeout(() => {
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('result').classList.remove('hidden');
+        document.getElementById('result-title').textContent = isWin
+          ? '🎉 하드 보스 토벌 성공! 한화 기술 가치 번역 리포트'
+          : '💀 원정대 전멸... 다시 도전해 보세요! (기술 가치 브리핑)';
+        document.getElementById('result-badge').textContent = isWin ? 'HARD CLEAR!' : 'TRY AGAIN';
+        document.getElementById('report-content').textContent = REPORTS.job;
+      }, 700);
+    }
+
+    window.showReport = (type, btn) => {
+      document.querySelectorAll('.r-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('report-content').textContent = REPORTS[type];
+    };
+  </script>
+</body>
+</html>
